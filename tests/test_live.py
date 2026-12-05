@@ -674,6 +674,24 @@ def test_the_length_of_the_list_cannot_reach_the_account_value_or_an_order(sandb
     assert (sandbox / "live" / "state.json").read_text() == (sandbox / "one" / "state.json").read_text()
 
 
+def test_the_length_of_the_list_cannot_reach_the_detection_of_money_coming_or_going(sandbox, monkeypatch):
+    """Also found in review: the value the account "should" have was still summed over every listed stock."""
+    monkeypatch.delenv("HERMES_REBASE", raising=False)
+    monkeypatch.delenv("HERMES_TOKENIZED_API", raising=False)
+    shutil.copytree(sandbox / "live", sandbox / "one")
+    seen = []
+    for folder, basket in (("live", ANY_TREND), ("one", favourites.Basket(stocks={"NVDA": "Nvidia"}))):
+        ex = RefusesTokenized({"ZEUR": 233.47, "SPYx.T": 0.05, "GLDx.T": 0.17})
+        b = KrakenBroker(ex, STOCK_SYMBOLS, pair_rules=_stock_rules(), armed=True, pause=0.0, tokenized_via_api=False)
+        kw = dict(mode="live", offline=True, broker=b, basket=basket, live_dir=sandbox / folder, site_dir=sandbox / f"site-{folder}")
+        run_daily.run(now=MONDAY, **kw)
+        ex.bal["ZEUR"] += 50.0                                       # a deposit
+        b.refresh()
+        a = run_daily.run(now=datetime(2026, 11, 17, 1, 25, tzinfo=timezone.utc), **kw)["account"]
+        seen.append((a["flow_today"], a["initial_capital"], a["nav"], a["peak_nav"], a["halted"]))
+    assert seen[0] == seen[1] and seen[0][0] == pytest.approx(50.0, abs=0.01)         # identical, to the last digit
+
+
 def test_the_basket_only_uses_money_the_model_leaves_idle(sandbox, monkeypatch):
     monkeypatch.setenv("HERMES_FAVOURITES", "yes")
     real = run_daily.target_weights

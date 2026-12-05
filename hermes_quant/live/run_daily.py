@@ -339,7 +339,10 @@ def run(mode: str | None = None, profile: str | None = None, offline: bool = Fal
     flow = 0.0
     if mode == "live" and state.get("mode") == "live" and not is_new and not outage:
         held_before = state.get("units") or {}
-        expected = float(state.get("cash") or 0.0) + float(np.nansum([held_before.get(s, 0.0) * prices.get(s, np.nan) for s in symbols]))
+        # the same rule as for the account value: a stock that was merely on the list is left out of the sum
+        counted = ~is_stock | np.array([held_before.get(s, 0.0) != 0 for s in symbols])
+        expected = float(state.get("cash") or 0.0) + float(np.nansum([held_before.get(s, 0.0) * prices.get(s, np.nan)
+                                                                      for s, keep in zip(symbols, counted) if keep]))
         if on_venue:
             # Trading 212 values every holding itself, so yesterday's holdings are repriced share by
             # share, the ones this run does not follow included: a fall in any of them is a loss,

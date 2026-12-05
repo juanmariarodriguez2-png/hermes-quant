@@ -20,4 +20,6 @@ Hermes Quant trades a real-money account every night from GitHub Actions. Read `
   the owner's action, in the repository's variables. Do not arm anything for him.
 - The Kraken key must never carry withdrawal permission.
 - With a switch off, the daily run must write the same state and orders as before the feature existed. Check it, do not assume it.
+  The repository's data changes every night: re-run the tests on today's data before trusting an old result. (A list that only
+  got longer once changed the last binary digit of a sum; anything that is merely listed must stay out of the arithmetic.)
 - The model is frozen on the design sample (see `docs/RESEARCH.md`). A change to what it buys is a research question first.

@@ -435,7 +435,7 @@ function renderWatch() {
   const body = h("tbody"); let group = null;
   for (const m of M.values()) {
     if (m.a.class !== group) { group = m.a.class; body.append(h("tr", { class: "grp" }, h("td", { colspan: 5, text: T("g." + group) }))); }
-    const up = m.a.prob_up >= 0.5, w = Math.min(50, Math.abs(m.a.prob_up - 0.5) * 100);
+    const known = ok(m.a.prob_up), up = m.a.prob_up >= 0.5, w = known ? Math.min(50, Math.abs(m.a.prob_up - 0.5) * 100) : 0;      /* a listing a few days old has no signal yet */
     m.row = h("tr", { tabindex: 0, role: "button", "data-s": m.sym, "aria-selected": String(m.sym === sel), "aria-label": `${m.ws} ${nm(m.a.name)}` },
       h("td", {}, h("div", { class: "sym" }, h("b", { text: m.ws }), h("span", { text: nm(m.a.name) }))),
       m.cLast = h("td", { class: "r", text: px(m.last) }), m.cChg = h("td", { class: "r flat", text: "—" }),
@@ -581,7 +581,7 @@ function renderModel() {
   const m = M.get(sel); if (!m || !LIVE) return; const a = m.a, st = stateOf(m), hand = LIVE.account.mode === "live" && m.tokenized && (st === "core" || st === "hold" || st === "favHold");
   $("#modelSub").textContent = `${m.sym} · ${nm(a.name)} · ${T("modelSub")}`;
   const stat = (k, v, cls) => h("div", { class: "stat" }, h("span", { text: T(k) }), h("b", { class: cls || null, text: v }));
-  const signed = (v) => [`${arrow(v)} ${pct(Math.abs(v), 1)}`, dir(v)];
+  const signed = (v) => ok(v) ? [`${arrow(v)} ${pct(Math.abs(v), 1)}`, dir(v)] : ["—", "flat"];
   $("#stats").replaceChildren(stat("s.prob", pct(a.prob_up, 0)), stat("s.vol", pct(a.vol, 0)), stat("s.r30", ...signed(a.ret_30d)), stat("s.r90", ...signed(a.ret_90d)), stat("s.r365", ...signed(a.ret_365d)), stat("s.tgt", a.target > 0.0005 ? pct(a.target, 1) : "—"),
     h("div", { class: "stat wide" }, h("span", { text: T("s.state") }), h("b", { text: T("st." + st) + (hand ? T("st.hand") : "") })));
   const ts = (d) => Date.parse(d + "T00:00:00Z"), P = (a.price_history || []).map(p => [ts(p[0]), p[1]]), K = (a.trend_history || []).map(p => [ts(p[0]), p[1]]), Q = (a.prob_history || []).map(p => [ts(p[0]), p[1]]);
@@ -678,7 +678,7 @@ function tick() {
 }
 function renderAll() { renderStatic(); if (!LIVE) return; renderWatch(); renderHead(); renderModel(); renderAcct(); renderLog(); renderBook(); renderPrints(); renderTV(); dirty.chart = true; schedule(); }
 const ALIAS = { ORO: "GLD", GOLD: "GLD", PLATA: "SLV", SILVER: "SLV", BITCOIN: "BTC", ETHEREUM: "ETH", SP500: "SPY", "S&P": "SPY", NASDAQ: "QQQ", XBT: "BTC",
-  NVIDIA: "NVDA", TESLA: "TSLA", APPLE: "AAPL", GOOGLE: "GOOGL", ALPHABET: "GOOGL", MICROSOFT: "MSFT", AMAZON: "AMZN", FACEBOOK: "META", SPACEX: "SPCX" };
+  NVIDIA: "NVDA", TESLA: "TSLA", APPLE: "AAPL", GOOGLE: "GOOGL", ALPHABET: "GOOGL", MICROSOFT: "MSFT", AMAZON: "AMZN", FACEBOOK: "META", SPACEX: "SPCX", ANTHROPIC: "ANT" };
 $("#cmd").addEventListener("keydown", (e) => { if (e.key !== "Enter") return; const raw = e.target.value.trim().toUpperCase().replace(/X?\/(EUR|USD)$/, ""), s = ALIAS[raw] || raw, hit = M.has(s) ? s : [...M.keys()].find(k => k.startsWith(s)); if (hit && select(hit)) { e.target.value = ""; e.target.blur(); } });
 document.addEventListener("keydown", (e) => { if (e.key === "/" && document.activeElement !== $("#cmd")) { e.preventDefault(); $("#cmd").focus(); } });
 $("#watch").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-s]"); if (tr) select(tr.dataset.s); });

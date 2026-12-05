@@ -92,6 +92,12 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _json(obj, **kw) -> str:
+    """JSON that any reader accepts. Python would write a missing number as NaN, which is not
+    JSON and which a browser refuses, taking the whole dashboard down with it; here it becomes null."""
+    return json.dumps(json.loads(json.dumps(obj, default=float), parse_constant=lambda _: None), allow_nan=False, **kw)
+
+
 def load_state(path: Path, capital: float, profile: str, mode: str) -> dict:
     if path.exists():
         return json.loads(path.read_text())
@@ -292,12 +298,34 @@ def run(mode: str | None = None, profile: str | None = None, offline: bool = Fal
         follow (bought by the owner, or no longer on the map) still count in the account's value."""
         return float(venue.broker.other_value(set(symbols))) if on_venue else 0.0
 
+    is_stock = np.array([class_of[s] == "stock" for s in symbols])
+    is_wanted = np.array([wanted.get(s, 0.0) != 0 for s in symbols])
+
+    def on_book(value: np.ndarray) -> np.ndarray:
+        """The markets that take part in the day's arithmetic: all of the model's own, and a
+        single stock only when the account holds it or the basket wants it. A stock that is
+        merely on the owner's list adds nothing, and must not even lengthen what is summed: a
+        longer sum of the same numbers can round its last binary digit differently, and the
+        edge of a no-trade band is sharp enough for that digit to decide an order."""
+        return ~is_stock | (value != 0) | is_wanted
+
+    def held(value: np.ndarray) -> float:
+        return float(value[on_book(value)].sum())
+
+    def plan(target: np.ndarray, value: np.ndarray, cash: float, allowed: np.ndarray) -> np.ndarray:
+        """Orders for every market, planned over the markets on the book only."""
+        book = on_book(value)
+        orders = np.zeros(len(symbols))
+        orders[book] = plan_orders(target[book], value[book], cash, allowed[book], [c for c, b in zip(classes, book) if b],
+                                   costs, rules, outside=other_holdings())
+        return orders
+
     def account() -> tuple[dict, float, np.ndarray, float]:
         units = broker.units()
         idle_usd = broker.usd_cash() / eurusd if (hasattr(broker, "usd_cash") and eurusd > 0) else 0.0
         cash = broker.cash() + idle_usd
         value = np.nan_to_num(np.array([units.get(s, 0.0) * prices.get(s, np.nan) for s in symbols]))
-        return units, cash, value, cash + float(value.sum()) + other_holdings()
+        return units, cash, value, cash + held(value) + other_holdings()
 
     units, cash, value, nav = account()
     is_new = state.pop("new", False)
@@ -311,7 +339,10 @@ def run(mode: str | None = None, profile: str | None = None, offline: bool = Fal
     flow = 0.0
     if mode == "live" and state.get("mode") == "live" and not is_new and not outage:
         held_before = state.get("units") or {}
-        expected = float(state.get("cash") or 0.0) + float(np.nansum([held_before.get(s, 0.0) * prices.get(s, np.nan) for s in symbols]))
+        # the same rule as for the account value: a stock that was merely on the list is left out of the sum
+        counted = ~is_stock | np.array([held_before.get(s, 0.0) != 0 for s in symbols])
+        expected = float(state.get("cash") or 0.0) + float(np.nansum([held_before.get(s, 0.0) * prices.get(s, np.nan)
+                                                                      for s, keep in zip(symbols, counted) if keep]))
         if on_venue:
             # Trading 212 values every holding itself, so yesterday's holdings are repriced share by
             # share, the ones this run does not follow included: a fall in any of them is a loss,
@@ -359,7 +390,7 @@ def run(mode: str | None = None, profile: str | None = None, offline: bool = Fal
     if outage:
         orders = np.zeros(len(symbols))
     else:
-        orders = plan_orders(target, value, cash, tradable & ~by_hand, classes, costs, rules, outside=other_holdings())
+        orders = plan(target, value, cash, tradable & ~by_hand)
     order_map = {s: float(o) for s, o in zip(symbols, orders) if o != 0}
     fills = []
     if order_map:
@@ -384,7 +415,7 @@ def run(mode: str | None = None, profile: str | None = None, offline: bool = Fal
     manual_orders = []
     if by_hand.any() and not outage:
         quoted = managed & np.array([s not in frozen and np.isfinite(prices.get(s, np.nan)) for s in symbols])
-        pending = plan_orders(target, value, cash, by_hand & quoted, classes, costs, rules, outside=other_holdings())
+        pending = plan(target, value, cash, by_hand & quoted)
         manual_orders = [{"symbol": s, "name": names.get(s, s), "class": class_of[s], "notional_eur": float(n),
                           "pair": by_symbol[s].kraken_pair, "market_open": bool(is_open(s))}
                          for s, n in zip(symbols, pending) if n != 0]
@@ -405,7 +436,7 @@ def run(mode: str | None = None, profile: str | None = None, offline: bool = Fal
     state_path.write_text(json.dumps(state, indent=2))
 
     equity_path = book_dir / "equity.csv"
-    row = {"date": bar, "nav": round(nav, 4), "cash": round(cash, 4), "invested": round(float(value.sum()) + other_holdings(), 4),
+    row = {"date": bar, "nav": round(nav, 4), "cash": round(cash, 4), "invested": round(held(value) + other_holdings(), 4),
            "btc_hold": round(bench.get("btc", np.nan), 4), "spx_hold": round(bench.get("spx", np.nan), 4),
            "positions": int(np.sum(value > 0.01))}
     equity = pd.read_csv(equity_path) if equity_path.exists() else pd.DataFrame(columns=list(row))
@@ -456,7 +487,7 @@ def run(mode: str | None = None, profile: str | None = None, offline: bool = Fal
         "mode": mode, "armed": armed, "profile": profile, "inception": state["inception"],
         "venue": venue_name if mode == "live" else "paper", "venue_env": getattr(venue, "env", None), "unavailable": unavailable,
         "initial_capital": state["initial_capital"], "nav": nav, "cash": cash,
-        "invested_pct": float((value.sum() + other_holdings()) / nav) if nav else 0.0, "other_value": other_holdings(),
+        "invested_pct": float((held(value) + other_holdings()) / nav) if nav else 0.0, "other_value": other_holdings(),
         "return_since_inception": nav / state["initial_capital"] - 1.0 if state["initial_capital"] > 0 else 0.0,
         "peak_nav": state["peak_nav"], "drawdown": nav / state["peak_nav"] - 1.0 if state["peak_nav"] > 0 else 0.0,
         "halted": state["halted"],
@@ -473,8 +504,8 @@ def run(mode: str | None = None, profile: str | None = None, offline: bool = Fal
            "radar": [] if offline else monitors.stock_radar(STOCK_RADAR),
            "derivatives": [] if offline else monitors.derivatives_monitor()}
     site_dir.mkdir(parents=True, exist_ok=True)
-    (site_dir / "live.json").write_text(json.dumps(out, default=float))
-    (book_dir / "latest.json").write_text(json.dumps(
+    (site_dir / "live.json").write_text(_json(out))
+    (book_dir / "latest.json").write_text(_json(
         {"meta": out["meta"], "account": {k: v for k, v in account_view.items() if k not in ("equity", "trades")},
          "targets": wanted}, indent=2, default=float))
     notify.send(notify.daily_message(out))

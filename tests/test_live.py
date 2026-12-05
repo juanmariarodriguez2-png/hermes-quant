@@ -605,6 +605,21 @@ def test_a_stock_too_new_for_the_trend_filter_is_not_held(sandbox):
     assert favourites.evaluate(store, unlisted, run_daily.PROFILES["balanced"], bar, set())["rows"][0]["status"] == "no_data"
 
 
+def test_a_stock_listed_days_ago_is_shown_without_a_signal_and_never_held(sandbox):
+    """Anthropic joined the list sixteen days after it started trading: no volatility, no trend, nothing to judge it by."""
+    store = PriceStore(sandbox / "live" / "prices")
+    store.save("JUSTIN", store.load("NVDA").iloc[-16:])
+    fresh = favourites.Basket(stocks={**STOCKS, "JUSTIN": "Just listed"}, enter=0.001, leave=0.001)
+    view = favourites.evaluate(store, fresh, run_daily.PROFILES["balanced"], store.load("BTC").index[-1], set())
+    row = next(r for r in view["rows"] if r["symbol"] == "JUSTIN")
+    assert row["status"] == "too_new" and row["prob_up"] is None and row["days_to_wait"] > 150 and row["price"] > 0
+    assert "JUSTIN" not in view["weights"] and len(view["weights"]) == 4
+    out = run_daily.run(mode="paper", offline=True, now=MONDAY, basket=fresh, live_dir=sandbox / "live", site_dir=sandbox / "site")
+    assert next(r for r in out["favourites"]["rows"] if r["symbol"] == "JUSTIN")["status"] == "too_new"
+    published = (sandbox / "site" / "live.json").read_text()        # and what is published is JSON a browser accepts
+    json.loads(published, parse_constant=lambda name: pytest.fail(f"{name} in the published file"))
+
+
 def test_the_basket_is_off_until_switched_on_and_never_changes_what_the_model_does(sandbox, monkeypatch):
     shutil.copytree(sandbox / "live", sandbox / "with")
     off = run_daily.run(mode="paper", offline=True, now=MONDAY, basket=ANY_TREND, live_dir=sandbox / "live", site_dir=sandbox / "site")
@@ -632,6 +647,9 @@ def test_the_basket_is_off_until_switched_on_and_never_changes_what_the_model_do
 
 
 def test_with_the_basket_off_the_run_is_exactly_what_it_is_with_no_list_at_all(sandbox):
+    """Byte for byte. A stock that is only on the list takes no part in the day's arithmetic, so not
+    even the length of the list can reach an account value or an order (a longer sum of the same
+    numbers can round its last digit differently, and the edge of a no-trade band is sharp)."""
     shutil.copytree(sandbox / "live", sandbox / "none")
     kw = dict(mode="paper", offline=True, now=MONDAY)
     listed = run_daily.run(basket=ANY_TREND, live_dir=sandbox / "live", site_dir=sandbox / "site", **kw)
@@ -641,6 +659,37 @@ def test_with_the_basket_off_the_run_is_exactly_what_it_is_with_no_list_at_all(s
     apart_from_the_card = lambda out: {k: v for k, v in out.items() if k != "favourites"}      # noqa: E731
     assert apart_from_the_card(listed) == apart_from_the_card(nothing)
     assert listed["account"]["orders_today"] and nothing["favourites"]["rows"] == []
+
+
+def test_the_length_of_the_list_cannot_reach_the_account_value_or_an_order(sandbox):
+    """Found in review: with zero-valued stocks appended to what is summed, the account value could
+    differ in its last binary digit, enough to flip an order sitting exactly on the edge of its band."""
+    kw = dict(mode="paper", offline=True, now=MONDAY)
+    one = favourites.Basket(stocks={"NVDA": "Nvidia"}, enter=0.001, leave=0.001)
+    shutil.copytree(sandbox / "live", sandbox / "one")
+    six = run_daily.run(basket=ANY_TREND, live_dir=sandbox / "live", site_dir=sandbox / "site", **kw)["account"]
+    single = run_daily.run(basket=one, live_dir=sandbox / "one", site_dir=sandbox / "site2", **kw)["account"]
+    assert six["nav"] == single["nav"] and six["cash"] == single["cash"]              # exactly, not approximately
+    assert six["orders_today"] == single["orders_today"] and six["orders_today"]
+    assert (sandbox / "live" / "state.json").read_text() == (sandbox / "one" / "state.json").read_text()
+
+
+def test_the_length_of_the_list_cannot_reach_the_detection_of_money_coming_or_going(sandbox, monkeypatch):
+    """Also found in review: the value the account "should" have was still summed over every listed stock."""
+    monkeypatch.delenv("HERMES_REBASE", raising=False)
+    monkeypatch.delenv("HERMES_TOKENIZED_API", raising=False)
+    shutil.copytree(sandbox / "live", sandbox / "one")
+    seen = []
+    for folder, basket in (("live", ANY_TREND), ("one", favourites.Basket(stocks={"NVDA": "Nvidia"}))):
+        ex = RefusesTokenized({"ZEUR": 233.47, "SPYx.T": 0.05, "GLDx.T": 0.17})
+        b = KrakenBroker(ex, STOCK_SYMBOLS, pair_rules=_stock_rules(), armed=True, pause=0.0, tokenized_via_api=False)
+        kw = dict(mode="live", offline=True, broker=b, basket=basket, live_dir=sandbox / folder, site_dir=sandbox / f"site-{folder}")
+        run_daily.run(now=MONDAY, **kw)
+        ex.bal["ZEUR"] += 50.0                                       # a deposit
+        b.refresh()
+        a = run_daily.run(now=datetime(2026, 11, 17, 1, 25, tzinfo=timezone.utc), **kw)["account"]
+        seen.append((a["flow_today"], a["initial_capital"], a["nav"], a["peak_nav"], a["halted"]))
+    assert seen[0] == seen[1] and seen[0][0] == pytest.approx(50.0, abs=0.01)         # identical, to the last digit
 
 
 def test_the_basket_only_uses_money_the_model_leaves_idle(sandbox, monkeypatch):

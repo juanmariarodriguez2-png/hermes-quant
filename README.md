@@ -68,7 +68,7 @@ One Kraken account, three sleeves:
 
 Single stocks and perpetual futures are scored every day and shown on the dashboard, but the model does not trade them: neither has passed a test that would justify it.
 
-There is one door for single stocks, and it is outside the model: the owner's **favourites basket** (`config/favourites.json`, off unless `HERMES_FAVOURITES=yes`). At most four companies at 2.5% of the account each, held only while the model's trend filter says their trend is up, bought only with money the model leaves idle. It is a preference with a cap, not a finding, and the code keeps it apart: the model's weights are computed first from a panel the favourites are not in, and with the basket off the nightly run places the same orders and writes the same state as without it (a test compares the two runs; the only differences are in the last binary digit of a sum).
+There is one door for single stocks, and it is outside the model: the owner's **favourites basket** (`config/favourites.json`, off unless `HERMES_FAVOURITES=yes`). At most four companies at 2.5% of the account each, held only while the model's trend filter says their trend is up, bought only with money the model leaves idle. It is a preference with a cap, not a finding, and the code keeps it apart: the model's weights are computed first from a panel the favourites are not in, and with the basket off the nightly run writes the same state and places the same orders as without it, byte for byte (a test compares the two runs).
 
 ## How it was checked
 

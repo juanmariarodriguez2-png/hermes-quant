@@ -605,6 +605,20 @@ def test_a_stock_too_new_for_the_trend_filter_is_not_held(sandbox):
     assert favourites.evaluate(store, unlisted, run_daily.PROFILES["balanced"], bar, set())["rows"][0]["status"] == "no_data"
 
 
+def test_a_stock_listed_days_ago_is_shown_without_a_signal_and_never_held(sandbox):
+    """Anthropic joined the list sixteen days after it started trading: no volatility, no trend, nothing to judge it by."""
+    store = PriceStore(sandbox / "live" / "prices")
+    store.save("JUSTIN", store.load("NVDA").iloc[-16:])
+    fresh = favourites.Basket(stocks={**STOCKS, "JUSTIN": "Just listed"}, enter=0.001, leave=0.001)
+    view = favourites.evaluate(store, fresh, run_daily.PROFILES["balanced"], store.load("BTC").index[-1], set())
+    row = next(r for r in view["rows"] if r["symbol"] == "JUSTIN")
+    assert row["status"] == "too_new" and row["prob_up"] is None and row["days_to_wait"] > 150 and row["price"] > 0
+    assert "JUSTIN" not in view["weights"] and len(view["weights"]) == 4
+    out = run_daily.run(mode="paper", offline=True, now=MONDAY, basket=fresh, live_dir=sandbox / "live", site_dir=sandbox / "site")
+    assert next(r for r in out["favourites"]["rows"] if r["symbol"] == "JUSTIN")["status"] == "too_new"
+    json.dumps(out, default=float)                                   # and the published file can still be written
+
+
 def test_the_basket_is_off_until_switched_on_and_never_changes_what_the_model_does(sandbox, monkeypatch):
     shutil.copytree(sandbox / "live", sandbox / "with")
     off = run_daily.run(mode="paper", offline=True, now=MONDAY, basket=ANY_TREND, live_dir=sandbox / "live", site_dir=sandbox / "site")
@@ -631,16 +645,33 @@ def test_the_basket_is_off_until_switched_on_and_never_changes_what_the_model_do
     assert on["favourites"]["invested"] <= ANY_TREND.budget
 
 
-def test_with_the_basket_off_the_run_is_exactly_what_it_is_with_no_list_at_all(sandbox):
+def _same(a, b, rel=1e-9):
+    """Equal in structure and text, and in numbers to nine significant digits. A list of
+    stocks that holds nothing still lengthens the arrays that are summed, and a longer sum
+    of the same numbers can round its last binary digit differently: a twelfth-decimal
+    difference in an account value, not a different order."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k], rel) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y, rel) for x, y in zip(a, b))
+    if isinstance(a, float) and isinstance(b, (int, float)) or isinstance(b, float) and isinstance(a, (int, float)):
+        return a == pytest.approx(b, rel=rel, abs=1e-12, nan_ok=True)
+    return a == b
+
+
+def test_with_the_basket_off_the_run_is_what_it_is_with_no_list_at_all(sandbox):
     shutil.copytree(sandbox / "live", sandbox / "none")
     kw = dict(mode="paper", offline=True, now=MONDAY)
     listed = run_daily.run(basket=ANY_TREND, live_dir=sandbox / "live", site_dir=sandbox / "site", **kw)
     nothing = run_daily.run(basket=favourites.Basket(), live_dir=sandbox / "none", site_dir=sandbox / "site2", **kw)
-    assert (sandbox / "live" / "state.json").read_text() == (sandbox / "none" / "state.json").read_text()
-    assert (sandbox / "live" / "equity.csv").read_text() == (sandbox / "none" / "equity.csv").read_text()
+    state = lambda folder: json.loads((sandbox / folder / "state.json").read_text())                # noqa: E731
+    assert _same(state("live"), state("none"))
+    assert _same(pd.read_csv(sandbox / "live" / "equity.csv").to_dict("records"), pd.read_csv(sandbox / "none" / "equity.csv").to_dict("records"))
     apart_from_the_card = lambda out: {k: v for k, v in out.items() if k != "favourites"}      # noqa: E731
-    assert apart_from_the_card(listed) == apart_from_the_card(nothing)
-    assert listed["account"]["orders_today"] and nothing["favourites"]["rows"] == []
+    assert _same(apart_from_the_card(listed), apart_from_the_card(nothing))
+    sent = lambda out: [(o["symbol"], o["status"], round(o["notional_eur"], 6)) for o in out["account"]["orders_today"]]   # noqa: E731
+    assert sent(listed) == sent(nothing) and sent(listed)                 # the same orders, to the millionth of a euro
+    assert nothing["favourites"]["rows"] == [] and not _same({"x": 1.0}, {"x": 1.001}) and not _same([1], [1, 2])
 
 
 def test_the_basket_only_uses_money_the_model_leaves_idle(sandbox, monkeypatch):

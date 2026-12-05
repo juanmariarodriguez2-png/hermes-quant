@@ -26,7 +26,8 @@
     "MSFT":  {"name": "Microsoft", "currency": ["USD"], "listings": [{"isin": "US5949181045", "yahoo": "MSFT"}]},
     "AMZN":  {"name": "Amazon", "currency": ["USD"], "listings": [{"isin": "US0231351067", "yahoo": "AMZN"}]},
     "META":  {"name": "Meta", "currency": ["USD"], "listings": [{"isin": "US30303M1027", "yahoo": "META"}]},
-    "SPCX":  {"name": "SpaceX", "currency": ["USD"], "ticker": "SPCX_US_EQ", "yahoo": "SPCX", "listings": []}
+    "SPCX":  {"name": "SpaceX", "currency": ["USD"], "ticker": "SPCX_US_EQ", "yahoo": "SPCX", "listings": []},
+    "ANT":   {"name": "Anthropic", "currency": ["USD"], "ticker": "ANT_US_EQ", "yahoo": "ANT", "listings": []}
   },
   "also_check": {
     "ITX":  {"name": "Inditex", "listings": [{"isin": "ES0148396007", "yahoo": "ITX.MC"}]},

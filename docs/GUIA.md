@@ -138,7 +138,7 @@ El modelo compra empresas a través de los fondos de índice, porque ninguna reg
 
 **Qué hace, encendida**
 
-- Vigila tu lista (`config/favourites.json`): Nvidia, Tesla, Apple, Alphabet, Microsoft, Amazon, Meta y SpaceX.
+- Vigila tu lista (`config/favourites.json`): Nvidia, Tesla, Apple, Alphabet, Microsoft, Amazon, Meta, SpaceX y Anthropic.
 - Tiene como máximo **4 empresas a la vez, un 2,5 % de la cuenta cada una**: un 10 % en total.
 - Una empresa entra solo si su tendencia es alcista (probabilidad del 55 % o más, con el mismo filtro que usa el modelo) y sale cuando deja de serlo (por debajo del 45 %). Se decide una vez por semana, con el resto de la cartera.
 - Una acción recién salida a bolsa espera 180 días: antes, el filtro no tiene con qué juzgarla. SpaceX cotiza desde el 12 de junio de 2026, así que podrá entrar a partir del 9 de diciembre.
@@ -158,7 +158,7 @@ Con la cesta **encendida**, en cambio, las acciones de la lista las lleva la reg
 - No hay prueba de que esto gane al índice. Con estas siete empresas la regla habría ido muy bien desde 2016, pero la lista está escrita hoy, sabiendo cuáles ganaron: ese resultado no demuestra nada.
 - Lo que sí se puede medir es cómo se comporta la regla. Cada empresa entra en la cesta menos de una vez al año. Las comisiones se llevan alrededor de un 0,8 % anual de la cesta por el libro de órdenes y un 2,5 % con Convertir, que es lo que paga una cuenta europea. La mayor caída de la cesta fue del 37 %, frente al 53 % de tener las siete siempre. Está en `research/12_favourites_basket.py`.
 - Con una cuenta de 230 €, cada posición son unos 5 €. Los porcentajes son los mismos con cualquier tamaño.
-- Anthropic no cotiza todavía. Cuando salga a bolsa y Kraken liste su acción, se añade a la lista y esperará sus 180 días como cualquier otra.
+- Anthropic cotiza desde el 19 de noviembre de 2026 y Kraken tiene su acción (ANTx), así que está en la lista. Como cualquier acción nueva espera sus 180 días: podrá entrar en la cesta a partir de mediados de mayo de 2027.
 - **Bolsa española, europea, japonesa o china:** Kraken no tiene ninguna acción de esos mercados. De sus 177 acciones tokenizadas solo cuatro no son estadounidenses (ASML, Novo Nordisk, AstraZeneca y TSMC) y solo ASML y TSMC se negocian de verdad; sus fondos de Europa y del mundo pasan días sin una sola operación. Para esos mercados hace falta otro bróker con API.
 
 ## 5. Qué hacer con el bot antiguo

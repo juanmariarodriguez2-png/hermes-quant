@@ -226,7 +226,7 @@ The owner still wants to hold particular companies. That is his call, and it doe
 
 - at most four companies at a time, 2.5% of the account each, so 10% in all;
 - a company comes in when the model's trend probability for it is 55% or more and goes below 45%; decided weekly; a new listing waits 180 days;
-- the basket's target is stored apart from the model's and only takes money the model leaves idle. With the basket off, the nightly run places the same orders and writes the same state as with no list at all (a test compares the two runs; a longer list of markets can change the last binary digit of a sum, nothing more), and the same as the code before the basket existed (compared once, by hand, when it was added).
+- the basket's target is stored apart from the model's and only takes money the model leaves idle. With the basket off, the nightly run writes the same state file and the same orders as with no list at all, byte for byte (a test compares the two): a stock that is only on the list takes no part in the day's arithmetic, because even lengthening a sum can change its last digit, and the edge of a no-trade band is sharp.
 
 The thresholds, the seat count and the waiting period were fixed before anything was run, and nothing was tuned afterwards. `research/12_favourites_basket.py` then ran the live code over the seven names with history, weekly decisions executed a day late through the same order planner. Returns are per euro allotted to the basket, empty seats counted as cash:
 

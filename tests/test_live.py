@@ -616,7 +616,8 @@ def test_a_stock_listed_days_ago_is_shown_without_a_signal_and_never_held(sandbo
     assert "JUSTIN" not in view["weights"] and len(view["weights"]) == 4
     out = run_daily.run(mode="paper", offline=True, now=MONDAY, basket=fresh, live_dir=sandbox / "live", site_dir=sandbox / "site")
     assert next(r for r in out["favourites"]["rows"] if r["symbol"] == "JUSTIN")["status"] == "too_new"
-    json.dumps(out, default=float)                                   # and the published file can still be written
+    published = (sandbox / "site" / "live.json").read_text()        # and what is published is JSON a browser accepts
+    json.loads(published, parse_constant=lambda name: pytest.fail(f"{name} in the published file"))
 
 
 def test_the_basket_is_off_until_switched_on_and_never_changes_what_the_model_does(sandbox, monkeypatch):
@@ -645,33 +646,32 @@ def test_the_basket_is_off_until_switched_on_and_never_changes_what_the_model_do
     assert on["favourites"]["invested"] <= ANY_TREND.budget
 
 
-def _same(a, b, rel=1e-9):
-    """Equal in structure and text, and in numbers to nine significant digits. A list of
-    stocks that holds nothing still lengthens the arrays that are summed, and a longer sum
-    of the same numbers can round its last binary digit differently: a twelfth-decimal
-    difference in an account value, not a different order."""
-    if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(_same(a[k], b[k], rel) for k in a)
-    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
-        return len(a) == len(b) and all(_same(x, y, rel) for x, y in zip(a, b))
-    if isinstance(a, float) and isinstance(b, (int, float)) or isinstance(b, float) and isinstance(a, (int, float)):
-        return a == pytest.approx(b, rel=rel, abs=1e-12, nan_ok=True)
-    return a == b
-
-
-def test_with_the_basket_off_the_run_is_what_it_is_with_no_list_at_all(sandbox):
+def test_with_the_basket_off_the_run_is_exactly_what_it_is_with_no_list_at_all(sandbox):
+    """Byte for byte. A stock that is only on the list takes no part in the day's arithmetic, so not
+    even the length of the list can reach an account value or an order (a longer sum of the same
+    numbers can round its last digit differently, and the edge of a no-trade band is sharp)."""
     shutil.copytree(sandbox / "live", sandbox / "none")
     kw = dict(mode="paper", offline=True, now=MONDAY)
     listed = run_daily.run(basket=ANY_TREND, live_dir=sandbox / "live", site_dir=sandbox / "site", **kw)
     nothing = run_daily.run(basket=favourites.Basket(), live_dir=sandbox / "none", site_dir=sandbox / "site2", **kw)
-    state = lambda folder: json.loads((sandbox / folder / "state.json").read_text())                # noqa: E731
-    assert _same(state("live"), state("none"))
-    assert _same(pd.read_csv(sandbox / "live" / "equity.csv").to_dict("records"), pd.read_csv(sandbox / "none" / "equity.csv").to_dict("records"))
+    assert (sandbox / "live" / "state.json").read_text() == (sandbox / "none" / "state.json").read_text()
+    assert (sandbox / "live" / "equity.csv").read_text() == (sandbox / "none" / "equity.csv").read_text()
     apart_from_the_card = lambda out: {k: v for k, v in out.items() if k != "favourites"}      # noqa: E731
-    assert _same(apart_from_the_card(listed), apart_from_the_card(nothing))
-    sent = lambda out: [(o["symbol"], o["status"], round(o["notional_eur"], 6)) for o in out["account"]["orders_today"]]   # noqa: E731
-    assert sent(listed) == sent(nothing) and sent(listed)                 # the same orders, to the millionth of a euro
-    assert nothing["favourites"]["rows"] == [] and not _same({"x": 1.0}, {"x": 1.001}) and not _same([1], [1, 2])
+    assert apart_from_the_card(listed) == apart_from_the_card(nothing)
+    assert listed["account"]["orders_today"] and nothing["favourites"]["rows"] == []
+
+
+def test_the_length_of_the_list_cannot_reach_the_account_value_or_an_order(sandbox):
+    """Found in review: with zero-valued stocks appended to what is summed, the account value could
+    differ in its last binary digit, enough to flip an order sitting exactly on the edge of its band."""
+    kw = dict(mode="paper", offline=True, now=MONDAY)
+    one = favourites.Basket(stocks={"NVDA": "Nvidia"}, enter=0.001, leave=0.001)
+    shutil.copytree(sandbox / "live", sandbox / "one")
+    six = run_daily.run(basket=ANY_TREND, live_dir=sandbox / "live", site_dir=sandbox / "site", **kw)["account"]
+    single = run_daily.run(basket=one, live_dir=sandbox / "one", site_dir=sandbox / "site2", **kw)["account"]
+    assert six["nav"] == single["nav"] and six["cash"] == single["cash"]              # exactly, not approximately
+    assert six["orders_today"] == single["orders_today"] and six["orders_today"]
+    assert (sandbox / "live" / "state.json").read_text() == (sandbox / "one" / "state.json").read_text()
 
 
 def test_the_basket_only_uses_money_the_model_leaves_idle(sandbox, monkeypatch):

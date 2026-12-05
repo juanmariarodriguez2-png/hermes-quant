@@ -7,9 +7,10 @@
     "MSFT": "Microsoft",
     "AMZN": "Amazon",
     "META": "Meta",
-    "SPCX": "SpaceX"
+    "SPCX": "SpaceX",
+    "ANT": "Anthropic"
   },
   "per_stock": 0.025,
   "max_stocks": 4,
-  "waiting": ["Anthropic"]
+  "waiting": []
 }

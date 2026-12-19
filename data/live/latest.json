@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generated_at": "2026-12-18T19:50:57Z",
-    "bar_date": "2026-12-17",
+    "generated_at": "2026-12-19T06:24:34Z",
+    "bar_date": "2026-12-18",
     "version": "2.0.0",
     "data_errors": {},
     "stale_markets": [],
@@ -18,27 +18,27 @@
     "venue_env": null,
     "unavailable": {},
     "initial_capital": 233.47,
-    "nav": 231.56774003542156,
+    "nav": 231.9682889834023,
     "cash": 121.4709,
-    "invested_pct": 0.47544118199962004,
+    "invested_pct": 0.4763469587487821,
     "other_value": 0.0,
-    "return_since_inception": -0.008147770439792867,
+    "return_since_inception": -0.006432136962340795,
     "peak_nav": 233.473281692428,
-    "drawdown": -0.008161711880662836,
+    "drawdown": -0.006446102518096075,
     "halted": false,
-    "target_date": "2026-12-11",
-    "target_refreshed_today": false,
-    "next_target_refresh_in_days": 1,
+    "target_date": "2026-12-18",
+    "target_refreshed_today": true,
+    "next_target_refresh_in_days": 7,
     "positions": [
       {
         "symbol": "SPY",
         "name": "S&P 500",
         "class": "equity",
         "units": 0.048704,
-        "price": 680.3609794000216,
-        "value": 33.13630114069865,
-        "weight": 0.14309549825735648,
-        "target": 0.1625476603034426,
+        "price": 682.6277700701189,
+        "value": 33.24670291349507,
+        "weight": 0.14332434428515325,
+        "target": 0.09405085198361941,
         "managed": true,
         "instrument": "SPYxUSD",
         "live_feed": true
@@ -48,10 +48,10 @@
         "name": "Nasdaq 100",
         "class": "equity",
         "units": 0.02303,
-        "price": 632.8888181575635,
-        "value": 14.575429482168687,
-        "weight": 0.06294240069855658,
-        "target": 0.06915300148604954,
+        "price": 635.3725299036334,
+        "value": 14.632629363680678,
+        "weight": 0.06308030044885862,
+        "target": 0.046787400501192566,
         "managed": true,
         "instrument": "QQQxUSD",
         "live_feed": true
@@ -61,10 +61,10 @@
         "name": "Gold",
         "class": "real",
         "units": 0.17549,
-        "price": 313.2029900627689,
-        "value": 54.963992726115315,
-        "weight": 0.2373560009598392,
-        "target": 0.21797101298011604,
+        "price": 313.91315759871014,
+        "value": 55.088620026997646,
+        "weight": 0.23748340891085903,
+        "target": 0.24983160005166982,
         "managed": true,
         "instrument": "GLDxUSD",
         "live_feed": true
@@ -74,25 +74,34 @@
         "name": "Silver",
         "class": "real",
         "units": 0.205367,
-        "price": 36.12602449904279,
-        "value": 7.419093273294921,
-        "weight": 0.03203854419514594,
-        "target": 0.033248576319216086,
+        "price": 36.65304285874986,
+        "value": 7.527325452772883,
+        "weight": 0.032449803745853704,
+        "target": 0.031110733805976083,
         "managed": true,
         "instrument": "SLVxUSD",
         "live_feed": true
       }
     ],
     "orders_today": [],
-    "manual_orders": [],
+    "manual_orders": [
+      {
+        "symbol": "SPY",
+        "name": "S&P 500",
+        "class": "equity",
+        "notional_eur": -8.702785799914723,
+        "pair": "SPYxUSD",
+        "market_open": false
+      }
+    ],
     "flow_today": 0.0,
     "flows": [],
     "unrecognised": {}
   },
   "targets": {
-    "SPY": 0.1625476603034426,
-    "QQQ": 0.06915300148604954,
-    "GLD": 0.21797101298011604,
-    "SLV": 0.033248576319216086
+    "SPY": 0.09405085198361941,
+    "QQQ": 0.046787400501192566,
+    "GLD": 0.24983160005166982,
+    "SLV": 0.031110733805976083
   }
 }

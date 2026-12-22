@@ -1,11 +1,11 @@
 # Hermes Quant
 
-[![Hermes daily run](https://github.com/juanmariarodriguez2-png/hermes-quant/actions/workflows/daily.yml/badge.svg)](https://github.com/juanmariarodriguez2-png/hermes-quant/actions/workflows/daily.yml)
-[![tests](https://github.com/juanmariarodriguez2-png/hermes-quant/actions/workflows/tests.yml/badge.svg)](https://github.com/juanmariarodriguez2-png/hermes-quant/actions/workflows/tests.yml)
+[![Hermes daily run](https://github.com/juanrde/hermes-quant/actions/workflows/daily.yml/badge.svg)](https://github.com/juanrde/hermes-quant/actions/workflows/daily.yml)
+[![tests](https://github.com/juanrde/hermes-quant/actions/workflows/tests.yml/badge.svg)](https://github.com/juanrde/hermes-quant/actions/workflows/tests.yml)
 
 A systematic, multi-asset trading model that runs by itself every night: it sizes positions in US equities, gold, silver and crypto from fixed public rules, trades them on one Kraken account, and publishes everything it sees and does.
 
-**Live dashboard:** https://juanmariarodriguez2-png.github.io/hermes-quant/ · **Live terminal:** https://juanmariarodriguez2-png.github.io/hermes-quant/terminal.html · **Guía en español:** [docs/GUIA.md](docs/GUIA.md) · **Research log:** [docs/RESEARCH.md](docs/RESEARCH.md)
+**Live dashboard:** https://juanrde.github.io/hermes-quant/ · **Live terminal:** https://juanrde.github.io/hermes-quant/terminal.html · **Guía en español:** [docs/GUIA.md](docs/GUIA.md) · **Research log:** [docs/RESEARCH.md](docs/RESEARCH.md)
 
 It replaced an LLM agent that decided trades by reading the market. That agent made two trades, was stopped out of both, and cost more to run than it could plausibly earn. This is what was built instead, and how it was checked.
 

@@ -2,7 +2,7 @@
 // Hermes Quant · trend probability
 //
 // The probability that the underlying trend of this chart is UP, as estimated by the
-// Hermes Quant model (https://github.com/juanmariarodriguez2-png/hermes-quant).
+// Hermes Quant model (https://github.com/juanrde/hermes-quant).
 //
 // How it works, in three lines:
 //   1. Each bar's return is divided by a volatility forecast made the bar before,

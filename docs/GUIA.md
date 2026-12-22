@@ -15,8 +15,8 @@ No hay servidor, ni Docker, ni coste de IA. Si el portátil está apagado, da ig
 
 ## Dónde verlo
 
-- **Panel:** https://juanmariarodriguez2-png.github.io/hermes-quant/ — el informe: qué ve el modelo, qué tiene la cuenta y la evidencia que lo respalda. Cambia una vez al día, tras la ejecución nocturna.
-- **Terminal en vivo:** https://juanmariarodriguez2-png.github.io/hermes-quant/terminal.html — la pantalla de seguimiento: precios, velas, libro de órdenes y operaciones del mercado en tiempo real (canal público de Kraken), junto a la señal del modelo para cada mercado, el valor de la cuenta al momento, las órdenes pendientes y el registro de lo que decidió el bot en su última ejecución. Escribe un símbolo y pulsa Intro para cambiar de mercado.
+- **Panel:** https://juanrde.github.io/hermes-quant/ — el informe: qué ve el modelo, qué tiene la cuenta y la evidencia que lo respalda. Cambia una vez al día, tras la ejecución nocturna.
+- **Terminal en vivo:** https://juanrde.github.io/hermes-quant/terminal.html — la pantalla de seguimiento: precios, velas, libro de órdenes y operaciones del mercado en tiempo real (canal público de Kraken), junto a la señal del modelo para cada mercado, el valor de la cuenta al momento, las órdenes pendientes y el registro de lo que decidió el bot en su última ejecución. Escribe un símbolo y pulsa Intro para cambiar de mercado.
 
 El modelo decide una vez al día y opera poco, así que en el terminal lo que se mueve es el mercado; las decisiones cambian cada noche.
 
@@ -26,7 +26,7 @@ El modelo decide una vez al día y opera poco, así que en el terminal lo que se
 2. En el repositorio: **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 3. **Actions → Hermes daily run → Run workflow** para lanzar la primera ejecución a mano.
 
-A los dos minutos el panel estará en https://juanmariarodriguez2-png.github.io/hermes-quant/.
+A los dos minutos el panel estará en https://juanrde.github.io/hermes-quant/.
 
 No hace falta tocar los permisos de Actions: el flujo pide por sí mismo los que necesita.
 
